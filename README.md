@@ -89,8 +89,16 @@ Web 页面输入仓库地址即可体检，也支持 `https://github.com/owner/r
 - **误报回归**：基准仓库曾暴露 26 条误报（`redirect:/`、`jdbc://` 尾字母误判盘符、正则转义片段等），全部通过规则治理消除并固化为回归测试；
 - **安全语义**：非法 URL（非白名单 host、内嵌凭据、命令注入片段）在入口被拒，单测覆盖 9 类攻击样本。
 
-评分模型全量定义（扣分权重、封顶、否决规则）见 [docs/scoring-model.md](docs/scoring-model.md)；
-增量更新机制（commit SHA 结果复用 + 裸仓库增量拉取，含成本收益测算）见 [docs/incremental-update.md](docs/incremental-update.md)。
+评分模型全量定义（扣分权重、封顶、否决规则）见 [docs/scoring-model.md](docs/scoring-model.md)。
+
+## 更新跟踪设计（题目问答）
+
+若被体检的仓库后续有代码更新，工具如何发现并报告？设计说明如下（v1.1 规划，完整测算见 [docs/incremental-update.md](docs/incremental-update.md)）：
+
+- **如何检测更新**：体检前先用 `git ls-remote <url> HEAD` 做一次秒级探测拿最新 commit SHA，与本地缓存比对；SHA 变了才触发重新扫描，没变直接返回缓存报告并标记 `"cached": true`。
+- **如何避免全量重算**：两层。第一层按 `commit SHA + 规则版本` 双键复用历史报告（报告落盘文件名已含 SHA），同 commit 复检从 20–40s 降到 <1s；第二层对首次克隆过的仓库在本地保留裸仓库，后续只做 `git fetch --depth 1` 增量拉取，网络传输从全量降到仅新对象。
+- **报告如何标记基于哪个 commit**：报告 JSON 顶层已有 `commitSha` 字段（v1.0 已实现），归档文件名也含 SHA 前 8 位，任何一份历史报告都能精确追溯到当时的代码版本。
+- **如何处理失败或限流**：本工具全链路只依赖系统 git 与 GitHub 的 git 协议端点，不调用 GitHub REST API，因此**不存在 API 限流问题**；`ls-remote`/克隆失败或超时（默认 120s 可配置）时任务直接进入 FAILED 并给出可读的错误原因（仓库不存在/分支不存在/网络超时），不会产出残缺报告；缓存命中前的探测失败则降级走全量流程。
 
 ## 项目结构
 
