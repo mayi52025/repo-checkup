@@ -1,0 +1,74 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: repo-checkup
+  jackson:
+    default-property-inclusion: non_null
+
+scan:
+  allowed-hosts:
+    - github.com
+  work-dir: ./data/work
+  report-dir: ./data/reports
+  clone-timeout-seconds: 120
+  scan-timeout-seconds: 60
+  max-files: 8000
+  max-file-size-kb: 512
+  max-findings-per-file: 5
+  max-findings-per-repo: 200
+  skip-dirs:
+    - .git
+    - node_modules
+    - dist
+    - build
+    - target
+    - vendor
+    - .idea
+    - .vscode
+    - venv
+    - .venv
+    - __pycache__
+    - .gradle
+    - bin
+    - obj
+    - out
+  skip-extensions:
+    - .png
+    - .jpg
+    - .jpeg
+    - .gif
+    - .webp
+    - .ico
+    - .pdf
+    - .zip
+    - .jar
+    - .class
+    - .so
+    - .dll
+    - .exe
+    - .bin
+    - .woff
+    - .woff2
+    - .ttf
+    - .mp4
+    - .mp3
+    - .mov
+    - .avi
+    - .sqlite
+    - .db
+    - .min.js
+    - .min.css
+
+ai:
+  enabled: false
+  provider: ollama
+  base-url: http://localhost:11434
+  model: qwen2.5:7b
+  api-key: ""
+  timeout-seconds: 60
+
+logging:
+  level:
+    com.repocheckup: INFO
